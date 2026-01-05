@@ -1,0 +1,348 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1><i class="fas fa-code me-2"></i>{{ title }}</h1>
+                <a href="{{ url_for('device.dashboard') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Overview -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>API Overview
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-3">
+                        The Homelab Tracker REST API allows you to programmatically access your device data. 
+                        All endpoints require authentication and return JSON responses.
+                    </p>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Base URL</h6>
+                            <code>{{ request.url_root }}api/</code>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Authentication</h6>
+                            <span class="badge bg-info">Session-based (login required)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Endpoints -->
+    <div class="row">
+        <div class="col-12">
+            
+            <!-- Health Check -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <span class="badge bg-success me-2">GET</span>
+                        Health Check
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Endpoint:</strong> <code>/api/health</code></p>
+                    <p><strong>Description:</strong> Check API health and get endpoint information.</p>
+                    <p><strong>Authentication:</strong> Not required</p>
+                    
+                    <h6>Example Request:</h6>
+                    <pre class="bg-light p-3 rounded"><code>curl {{ request.url_root }}api/health</code></pre>
+                    
+                    <h6>Example Response:</h6>
+                    <pre class="bg-light p-3 rounded"><code>{
+  "status": "healthy",
+  "version": "1.0",
+  "timestamp": "2025-10-24T12:00:00Z",
+  "endpoints": {
+    "devices": "/api/devices",
+    "categories": "/api/categories",
+    "statistics": "/api/statistics",
+    "search": "/api/search"
+  }
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Devices -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <span class="badge bg-success me-2">GET</span>
+                        List Devices
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Endpoint:</strong> <code>/api/devices</code></p>
+                    <p><strong>Description:</strong> Get a list of all devices owned by the authenticated user.</p>
+                    
+                    <h6>Query Parameters:</h6>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Type</th>
+                                <th>Description</th>
+                                <th>Default</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>category</code></td>
+                                <td>integer</td>
+                                <td>Filter by category ID</td>
+                                <td>All categories</td>
+                            </tr>
+                            <tr>
+                                <td><code>search</code></td>
+                                <td>string</td>
+                                <td>Search in hostname, IP, etc.</td>
+                                <td>No filter</td>
+                            </tr>
+                            <tr>
+                                <td><code>limit</code></td>
+                                <td>integer</td>
+                                <td>Maximum number of results</td>
+                                <td>100</td>
+                            </tr>
+                            <tr>
+                                <td><code>offset</code></td>
+                                <td>integer</td>
+                                <td>Number of results to skip</td>
+                                <td>0</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <h6>Example Request:</h6>
+                    <pre class="bg-light p-3 rounded"><code>curl "{{ request.url_root }}api/devices?search=server&limit=10"</code></pre>
+                </div>
+            </div>
+
+            <!-- Device Detail -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <span class="badge bg-success me-2">GET</span>
+                        Get Device
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Endpoint:</strong> <code>/api/devices/{id}</code></p>
+                    <p><strong>Description:</strong> Get detailed information about a specific device.</p>
+                    
+                    <h6>Example Request:</h6>
+                    <pre class="bg-light p-3 rounded"><code>curl {{ request.url_root }}api/devices/1</code></pre>
+                    
+                    <h6>Example Response:</h6>
+                    <pre class="bg-light p-3 rounded"><code>{
+  "id": 1,
+  "hostname": "server01",
+  "short_name": "srv01", 
+  "ip_address": "192.168.1.100",
+  "network_name": "LAN",
+  "hypervisor": "proxmox",
+  "notes": "Main web server",
+  "created_at": "2025-10-24T10:00:00Z",
+  "updated_at": "2025-10-24T10:00:00Z",
+  "category": {
+    "id": 1,
+    "name": "Server",
+    "color": "#007bff",
+    "is_default": true
+  }
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Categories -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <span class="badge bg-success me-2">GET</span>
+                        List Categories
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Endpoint:</strong> <code>/api/categories</code></p>
+                    <p><strong>Description:</strong> Get all categories available to the authenticated user.</p>
+                    
+                    <h6>Example Request:</h6>
+                    <pre class="bg-light p-3 rounded"><code>curl {{ request.url_root }}api/categories</code></pre>
+                    
+                    <h6>Example Response:</h6>
+                    <pre class="bg-light p-3 rounded"><code>{
+  "categories": [
+    {
+      "id": 1,
+      "name": "Server",
+      "color": "#007bff",
+      "is_default": true,
+      "device_count": 5,
+      "created_at": "2025-10-24T09:00:00Z"
+    }
+  ],
+  "total": 1
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <span class="badge bg-success me-2">GET</span>
+                        Get Statistics
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Endpoint:</strong> <code>/api/statistics</code></p>
+                    <p><strong>Description:</strong> Get comprehensive statistics about your devices.</p>
+                    
+                    <h6>Example Request:</h6>
+                    <pre class="bg-light p-3 rounded"><code>curl {{ request.url_root }}api/statistics</code></pre>
+                    
+                    <h6>Response Includes:</h6>
+                    <ul>
+                        <li>Device summary (total counts)</li>
+                        <li>Category distribution with percentages</li>
+                        <li>Network distribution</li>
+                        <li>Hypervisor usage</li>
+                        <li>Device growth over time</li>
+                        <li>IP range analysis</li>
+                        <li>Recent devices</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Search -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <span class="badge bg-success me-2">GET</span>
+                        Advanced Search
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Endpoint:</strong> <code>/api/search</code></p>
+                    <p><strong>Description:</strong> Advanced search with multiple filter options.</p>
+                    
+                    <h6>Query Parameters:</h6>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Type</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>q</code></td>
+                                <td>string</td>
+                                <td>Search text (hostname, IP, notes, etc.)</td>
+                            </tr>
+                            <tr>
+                                <td><code>category</code></td>
+                                <td>integer</td>
+                                <td>Filter by category ID</td>
+                            </tr>
+                            <tr>
+                                <td><code>network</code></td>
+                                <td>string</td>
+                                <td>Filter by network name</td>
+                            </tr>
+                            <tr>
+                                <td><code>hypervisor</code></td>
+                                <td>string</td>
+                                <td>Filter by hypervisor</td>
+                            </tr>
+                            <tr>
+                                <td><code>limit</code></td>
+                                <td>integer</td>
+                                <td>Maximum results (default: 50)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <h6>Example Request:</h6>
+                    <pre class="bg-light p-3 rounded"><code>curl "{{ request.url_root }}api/search?q=server&network=LAN&limit=20"</code></pre>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Example Scripts -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-terminal me-2"></i>Example Scripts
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Python Example</h6>
+                            <pre class="bg-light p-3 rounded"><code>import requests
+import json
+
+# Login first to get session
+session = requests.Session()
+login_data = {
+    'username': 'your_username',
+    'password': 'your_password'
+}
+session.post('{{ request.url_root }}auth/login', data=login_data)
+
+# Get devices
+response = session.get('{{ request.url_root }}api/devices')
+devices = response.json()
+
+for device in devices['devices']:
+    print(f"{device['hostname']}: {device['ip_address']}")
+</code></pre>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Bash/curl Example</h6>
+                            <pre class="bg-light p-3 rounded"><code>#!/bin/bash
+
+# Create a cookie jar for session
+COOKIE_JAR="/tmp/homelab_cookies.txt"
+
+# Login
+curl -c "$COOKIE_JAR" \
+     -d "username=your_username" \
+     -d "password=your_password" \
+     {{ request.url_root }}auth/login
+
+# Get device statistics
+curl -b "$COOKIE_JAR" \
+     {{ request.url_root }}api/statistics | jq .
+
+# Clean up
+rm "$COOKIE_JAR"
+</code></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

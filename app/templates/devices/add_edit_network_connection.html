@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">
+                        <i class="fas fa-link me-2"></i>{{ title }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-3">
+                            {{ form.source_network.label(class="form-label") }}
+                            {{ form.source_network(class="form-control" + (" is-invalid" if form.source_network.errors else ""), 
+                               list="networks-list", 
+                               placeholder="e.g., Server Network") }}
+                            {% if form.source_network.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.source_network.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="form-text text-muted">
+                                The network that initiates the connection
+                            </small>
+                        </div>
+
+                        <div class="text-center my-3">
+                            <i class="fas fa-arrow-down fa-2x text-success"></i>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.target_network.label(class="form-label") }}
+                            {{ form.target_network(class="form-control" + (" is-invalid" if form.target_network.errors else ""),
+                               list="networks-list",
+                               placeholder="e.g., Internet Network") }}
+                            {% if form.target_network.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.target_network.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="form-text text-muted">
+                                The network being connected to
+                            </small>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.description.label(class="form-label") }}
+                            {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""),
+                               rows=3,
+                               placeholder="e.g., Firewall allows outbound traffic through NAT gateway") }}
+                            {% if form.description.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.description.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="form-text text-muted">
+                                Optional: Describe the connection (firewall rules, routing, etc.)
+                            </small>
+                        </div>
+
+                        <!-- Datalist for network autocomplete -->
+                        <datalist id="networks-list">
+                            {% for network in networks %}
+                                <option value="{{ network }}">
+                            {% endfor %}
+                        </datalist>
+
+                        <div class="alert alert-info">
+                            <i class="fas fa-lightbulb me-2"></i>
+                            <strong>Tip:</strong> Network names should match exactly with network names used in your devices. 
+                            Common examples: "Internet", "DMZ", "Server LAN", "Client Network"
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                {{ form.submit(class="btn btn-primary") }}
+                                <a href="{{ url_for('device.network_connections') }}" class="btn btn-secondary">
+                                    Cancel
+                                </a>
+                            </div>
+                            {% if connection %}
+                            <form action="{{ url_for('device.delete_network_connection', id=connection.id) }}" 
+                                  method="POST" 
+                                  class="d-inline"
+                                  onsubmit="return confirm('Are you sure you want to delete this connection?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline-danger">
+                                    <i class="fas fa-trash me-2"></i>Delete Connection
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            {% if networks %}
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Your Existing Networks
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2"><small class="text-muted">Networks found in your devices:</small></p>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for network in networks %}
+                            <span class="badge bg-secondary">{{ network }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

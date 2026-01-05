@@ -1,0 +1,400 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* Inline styles to ensure proper layout even without external CSS */
+    .container-fluid { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    .row { display: flex; flex-wrap: wrap; margin: -15px; }
+    .col-lg-3, .col-md-6, .col-lg-6, .col-12 { padding: 15px; }
+    .col-lg-3 { flex: 0 0 25%; }
+    .col-md-6 { flex: 0 0 50%; }
+    .col-lg-6 { flex: 0 0 50%; }
+    .col-12 { flex: 0 0 100%; }
+    .card { border: 1px solid #dee2e6; border-radius: 0.5rem; margin-bottom: 1rem; }
+    .card-header { padding: 0.75rem 1rem; background-color: #f8f9fa; border-bottom: 1px solid #dee2e6; }
+    .card-body { padding: 1rem; }
+    .btn { padding: 0.5rem 1rem; margin: 0.25rem; text-decoration: none; border-radius: 0.25rem; }
+    .btn-secondary { background-color: #6c757d; color: white; }
+    .btn-primary { background-color: #007bff; color: white; }
+    .stats-card { text-align: center; }
+    .stats-number { font-size: 2rem; font-weight: 700; }
+    .stats-label { font-size: 0.875rem; color: #6c757d; text-transform: uppercase; }
+    .table { width: 100%; border-collapse: collapse; }
+    .table th, .table td { padding: 0.75rem; border-bottom: 1px solid #dee2e6; }
+    .progress { height: 10px; background-color: #e9ecef; border-radius: 0.25rem; overflow: hidden; }
+    .progress-bar { background-color: #007bff; height: 100%; }
+    .badge { padding: 0.25em 0.4em; font-size: 0.75em; border-radius: 0.25rem; color: white; }
+    .text-end { text-align: right; }
+    .text-muted { color: #6c757d; }
+    .mb-3 { margin-bottom: 1rem; }
+    .mb-4 { margin-bottom: 1.5rem; }
+    .mt-3 { margin-top: 1rem; }
+    .d-flex { display: flex; }
+    .justify-content-between { justify-content: space-between; }
+    .align-items-center { align-items: center; }
+    h1, h5, h6 { margin: 0; }
+    /* Chart container constraints */
+    canvas { max-height: 300px !important; display: block; }
+    .chart-container { position: relative; height: 250px; width: 100%; overflow: hidden; }
+    @media (max-width: 768px) {
+        .col-lg-3, .col-md-6, .col-lg-6 { flex: 0 0 100%; }
+        .chart-container { height: 200px; }
+        canvas { max-height: 200px !important; }
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1><i class="fas fa-chart-bar me-2"></i>{{ title }}</h1>
+                <div>
+                    <a href="{{ url_for('device.dashboard') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                    </a>
+                    <button class="btn btn-primary" onclick="window.print()">
+                        <i class="fas fa-print me-1"></i>Print Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body stats-card">
+                    <div class="stats-number">{{ stats.total_devices }}</div>
+                    <div class="stats-label">Total Devices</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body stats-card">
+                    <div class="stats-number">{{ stats.total_networks }}</div>
+                    <div class="stats-label">Networks</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body stats-card">
+                    <div class="stats-number">{{ stats.total_hypervisors }}</div>
+                    <div class="stats-label">Hypervisors</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body stats-card">
+                    <div class="stats-number">{{ stats.total_categories }}</div>
+                    <div class="stats-label">Categories</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <!-- Category Distribution -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-pie-chart me-2"></i>Device Categories
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 250px; width: 100%; overflow: hidden;">
+                        <canvas id="categoryChart" style="max-height: 250px; max-width: 100%;"></canvas>
+                    </div>
+                    <div class="mt-3">
+                        {% for category in stats.category_distribution %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge" style="background-color: {{ category.color }}">
+                                {{ category.name }}
+                            </span>
+                            <span class="fw-bold">{{ category.count }} devices</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Network Distribution -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-network-wired me-2"></i>Network Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 250px; width: 100%; overflow: hidden;">
+                        <canvas id="networkChart" style="max-height: 250px; max-width: 100%;"></canvas>
+                    </div>
+                    <div class="mt-3">
+                        {% for network in stats.network_distribution %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-secondary">
+                                {{ network.name or 'Unknown' }}
+                            </span>
+                            <span class="fw-bold">{{ network.count }} devices</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tables Row -->
+    <div class="row mb-4">
+        <!-- Hypervisor Usage -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-server me-2"></i>Hypervisor Usage
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if stats.hypervisor_distribution %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Hypervisor</th>
+                                    <th class="text-end">Devices</th>
+                                    <th class="text-end">Percentage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for hypervisor in stats.hypervisor_distribution %}
+                                <tr>
+                                    <td>{{ hypervisor.name or 'Bare Metal' }}</td>
+                                    <td class="text-end">{{ hypervisor.count }}</td>
+                                    <td class="text-end">{{ "%.1f"|format(hypervisor.percentage) }}%</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-3">No hypervisor data available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- IP Range Analysis -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-sitemap me-2"></i>IP Range Analysis
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if stats.ip_ranges %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>IP Range</th>
+                                    <th class="text-end">Devices</th>
+                                    <th class="text-end">Utilization</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ip_range in stats.ip_ranges %}
+                                <tr>
+                                    <td><code>{{ ip_range.range }}</code></td>
+                                    <td class="text-end">{{ ip_range.count }}</td>
+                                    <td class="text-end">
+                                        <div class="progress" style="height: 10px;">
+                                            <div class="progress-bar" role="progressbar" 
+                                                 style="width: {{ ip_range.percentage }}%"
+                                                 aria-valuenow="{{ ip_range.percentage }}" 
+                                                 aria-valuemin="0" aria-valuemax="100">
+                                            </div>
+                                        </div>
+                                        <small class="text-muted">{{ "%.1f"|format(ip_range.percentage) }}%</small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-3">No IP range data available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Device Growth Over Time -->
+    {% if stats.device_growth %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>Device Growth Over Time
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 200px; width: 100%; overflow: hidden;">
+                        <canvas id="growthChart" style="max-height: 200px; max-width: 100%;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent Activity -->
+    {% if stats.recent_devices %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-clock me-2"></i>Recently Added Devices
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Hostname</th>
+                                    <th>IP Address</th>
+                                    <th>Category</th>
+                                    <th>Added</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for device in stats.recent_devices %}
+                                <tr>
+                                    <td><strong>{{ device.hostname }}</strong></td>
+                                    <td><code>{{ device.ip_address }}</code></td>
+                                    <td>
+                                        <span class="badge" style="background-color: {{ device.category.color }}">
+                                            {{ device.category.name }}
+                                        </span>
+                                    </td>
+                                    <td>{{ device.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Category Chart
+    const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+    const categoryData = {
+        labels: [{% for category in stats.category_distribution %}'{{ category.name }}'{% if not loop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            data: [{% for category in stats.category_distribution %}{{ category.count }}{% if not loop.last %},{% endif %}{% endfor %}],
+            backgroundColor: [{% for category in stats.category_distribution %}'{{ category.color }}'{% if not loop.last %},{% endif %}{% endfor %}]
+        }]
+    };
+    
+    new Chart(categoryCtx, {
+        type: 'doughnut',
+        data: categoryData,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            aspectRatio: 1,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            layout: {
+                padding: 10
+            }
+        }
+    });
+
+    // Network Chart
+    const networkCtx = document.getElementById('networkChart').getContext('2d');
+    const networkData = {
+        labels: [{% for network in stats.network_distribution %}'{{ network.name or "Unknown" }}'{% if not loop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            data: [{% for network in stats.network_distribution %}{{ network.count }}{% if not loop.last %},{% endif %}{% endfor %}],
+            backgroundColor: [
+                '#007bff', '#28a745', '#ffc107', '#dc3545', '#17a2b8', 
+                '#6f42c1', '#e83e8c', '#fd7e14', '#20c997', '#6c757d'
+            ]
+        }]
+    };
+    
+    new Chart(networkCtx, {
+        type: 'doughnut',
+        data: networkData,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            aspectRatio: 1,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            layout: {
+                padding: 10
+            }
+        }
+    });
+
+    // Growth Chart (if data exists)
+    {% if stats.device_growth %}
+    const growthCtx = document.getElementById('growthChart').getContext('2d');
+    const growthData = {
+        labels: [{% for growth in stats.device_growth %}'{{ growth.month }}'{% if not loop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            label: 'Devices Added',
+            data: [{% for growth in stats.device_growth %}{{ growth.count }}{% if not loop.last %},{% endif %}{% endfor %}],
+            borderColor: '#007bff',
+            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+            fill: true
+        }]
+    };
+    
+    new Chart(growthCtx, {
+        type: 'line',
+        data: growthData,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    {% endif %}
+});
+</script>
+{% endblock %}
+
+{% block scripts %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}

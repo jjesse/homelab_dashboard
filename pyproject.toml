@@ -1,0 +1,25 @@
+[tool.pytest.ini_options]
+minversion = "6.0"
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+    "--cov=app",
+    "--cov=backup_restore",
+    "--cov=optimize_db",
+    "--cov-report=term-missing",
+    "--cov-report=html",
+    "--cov-fail-under=80"
+]
+testpaths = ["tests"]
+filterwarnings = [
+    "ignore::UserWarning",
+    "ignore::DeprecationWarning"
+]
+markers = [
+    "unit: Unit tests",
+    "integration: Integration tests",
+    "security: Security-related tests",
+    "database: Database-related tests",
+    "slow: Slow running tests"
+]

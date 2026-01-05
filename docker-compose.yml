@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  web:
+    build: 
+      context: .
+      # Uncomment these args for Zscaler/corporate proxy environments
+      # args:
+      #   PIP_TRUSTED_HOST: "pypi.org pypi.python.org files.pythonhosted.org"
+      #   PIP_INDEX_URL: "https://pypi.org/simple/"
+    ports:
+      - "5000:5000"
+    environment:
+      - SECRET_KEY=${SECRET_KEY}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://homelab_user:homelab_password@db:5432/homelab_db}
+      - FLASK_ENV=${FLASK_ENV:-production}
+      - DB_POOL_SIZE=${DB_POOL_SIZE:-10}
+      - DB_MAX_OVERFLOW=${DB_MAX_OVERFLOW:-20}
+      - DB_POOL_TIMEOUT=${DB_POOL_TIMEOUT:-30}
+      - DB_POOL_RECYCLE=${DB_POOL_RECYCLE:-3600}
+      # Uncomment for Zscaler environments
+      # - PYTHONHTTPSVERIFY=0
+      # - CURL_CA_BUNDLE=""
+      # - REQUESTS_CA_BUNDLE=""
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - homelab-net
+
+  db:
+    image: postgres:13-alpine
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-homelab_db}
+      - POSTGRES_USER=${POSTGRES_USER:-homelab_user}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-homelab_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-homelab_user}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - homelab-net
+    ports:
+      - "5432:5432"
+
+  # Optional: Redis for session storage (future enhancement)
+  # redis:
+  #   image: redis:7-alpine
+  #   restart: unless-stopped
+  #   networks:
+  #     - homelab-net
+
+volumes:
+  postgres_data:
+
+networks:
+  homelab-net:
+    driver: bridge

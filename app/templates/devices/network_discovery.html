@@ -1,0 +1,685 @@
+{% extends "base.html" %}
+
+{% block title %}Network Discovery - Homelab Device Manager{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-search me-2"></i>Network Discovery</h2>
+                <div>
+                    <a href="{{ url_for('device.dashboard') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+
+            <!-- Discovery Configuration -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-cog me-2"></i>Discovery Configuration</h5>
+                </div>
+                <div class="card-body">
+                    <form id="discoveryForm">
+                        <div class="row">
+                            <!-- Network Range -->
+                            <div class="col-md-6 mb-3">
+                                <label for="network" class="form-label">Network Range <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="network" name="network" 
+                                           placeholder="192.168.1.0/24" autocomplete="off" required>
+                                    <button type="button" class="btn btn-outline-secondary" id="autoDetectBtn">
+                                        <i class="fas fa-magic me-1"></i>Auto-detect
+                                    </button>
+                                </div>
+                                <div class="form-text">
+                                    Enter network range in CIDR notation (e.g., 192.168.1.0/24)
+                                </div>
+                            </div>
+
+                            <!-- Scan Type -->
+                            <div class="col-md-6 mb-3">
+                                <label for="scanType" class="form-label">Scan Type</label>
+                                <select class="form-select" id="scanType" name="scan_type">
+                                    <option value="ping" selected>Ping Scan (Fast)</option>
+                                    <option value="tcp">TCP Connect Scan</option>
+                                    <option value="syn">SYN Scan (Requires root)</option>
+                                    <option value="comprehensive">Comprehensive Scan (Slow)</option>
+                                </select>
+                                <div class="form-text">
+                                    Ping scan is fastest and works without special privileges
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <!-- Port Range -->
+                            <div class="col-md-6 mb-3">
+                                <label for="portRange" class="form-label">Port Range</label>
+                                <select class="form-select" id="portRange" name="port_range">
+                                    <option value="1-1000" selected>Common Ports (1-1000)</option>
+                                    <option value="1-65535">All Ports (1-65535)</option>
+                                    <option value="22,80,443,8080,8443">Web Services</option>
+                                    <option value="22,23,25,53,80,110,143,443,993,995">Standard Services</option>
+                                    <option value="custom">Custom Range</option>
+                                </select>
+                                <input type="text" class="form-control mt-2 d-none" id="customPortRange" 
+                                       placeholder="e.g., 80,443,8080-8090">
+                                <div class="form-text">
+                                    Only applies to TCP/SYN/Comprehensive scans
+                                </div>
+                            </div>
+
+                            <!-- Auto-import Settings -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Import Settings</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="autoAdd" name="auto_add">
+                                    <label class="form-check-label" for="autoAdd">
+                                        Automatically add discovered devices
+                                    </label>
+                                </div>
+                                <select class="form-select mt-2" id="categorySelect" name="category_id">
+                                    <option value="">Select default category...</option>
+                                    {% for category in categories %}
+                                    <option value="{{ category.id }}" 
+                                            {% if category.name == 'Discovered' %}selected{% endif %}>
+                                        {{ category.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Quick Network Templates -->
+                        <div class="mb-3">
+                            <label class="form-label">Quick Templates</label>
+                            <div class="row g-2">
+                                {% for range_info in common_ranges %}
+                                <div class="col-md-3">
+                                    <button type="button" class="btn btn-outline-info w-100 network-template" 
+                                            data-network="{{ range_info.range }}" 
+                                            title="{{ range_info.description }}">
+                                        {{ range_info.name }}
+                                    </button>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary" id="startDiscoveryBtn">
+                                <i class="fas fa-search me-1"></i>Start Discovery
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="clearResultsBtn" disabled>
+                                <i class="fas fa-trash me-1"></i>Clear Results
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Discovery Progress -->
+            <div class="card mb-4 d-none" id="progressCard">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-spinner fa-spin me-2"></i>Discovery in Progress</h5>
+                </div>
+                <div class="card-body">
+                    <div class="progress mb-2">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                             id="progressBar" role="progressbar" style="width: 0%"></div>
+                    </div>
+                    <div id="progressText">Initializing discovery...</div>
+                </div>
+            </div>
+
+            <!-- Discovery Results -->
+            <div class="card d-none" id="resultsCard">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-list me-2"></i>Discovery Results</h5>
+                    <div id="resultsSummary" class="badge bg-info"></div>
+                </div>
+                <div class="card-body">
+                    <!-- Summary Statistics -->
+                    <div class="row mb-4" id="statsRow">
+                        <div class="col-md-3">
+                            <div class="card border-primary">
+                                <div class="card-body text-center">
+                                    <h3 class="text-primary mb-1" id="discoveredCount">0</h3>
+                                    <small class="text-muted">Devices Found</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card border-success">
+                                <div class="card-body text-center">
+                                    <h3 class="text-success mb-1" id="newDevicesCount">0</h3>
+                                    <small class="text-muted">New Devices</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card border-warning">
+                                <div class="card-body text-center">
+                                    <h3 class="text-warning mb-1" id="updatedCount">0</h3>
+                                    <small class="text-muted">Updated</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card border-danger">
+                                <div class="card-body text-center">
+                                    <h3 class="text-danger mb-1" id="conflictsCount">0</h3>
+                                    <small class="text-muted">Conflicts</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Device Results Table -->
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover" id="discoveredDevicesTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>IP Address</th>
+                                    <th>Hostname</th>
+                                    <th>Status</th>
+                                    <th>Response Time</th>
+                                    <th>MAC Address</th>
+                                    <th>Vendor</th>
+                                    <th>Open Ports</th>
+                                    <th>OS Info</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Results will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Import Actions -->
+                    <div class="mt-3 d-none" id="importActions">
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-info-circle me-2"></i>Import Options</h6>
+                            <p class="mb-3">Select devices to import manually or use bulk actions:</p>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button type="button" class="btn btn-success" id="importSelectedBtn">
+                                    <i class="fas fa-plus me-1"></i>Import Selected
+                                </button>
+                                <button type="button" class="btn btn-outline-success" id="importAllBtn">
+                                    <i class="fas fa-plus-circle me-1"></i>Import All
+                                </button>
+                                <button type="button" class="btn btn-outline-primary" id="selectAllBtn">
+                                    <i class="fas fa-check-square me-1"></i>Select All
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" id="selectNoneBtn">
+                                    <i class="fas fa-square me-1"></i>Select None
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Conflicts Modal -->
+            <div class="modal fade" id="conflictsModal" tabindex="-1">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title"><i class="fas fa-exclamation-triangle text-warning me-2"></i>Import Conflicts</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>The following devices encountered conflicts during import:</p>
+                            <div id="conflictsList"></div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.network-template {
+    font-size: 0.875rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.device-checkbox {
+    transform: scale(1.2);
+}
+
+.response-time-badge {
+    font-size: 0.75rem;
+}
+
+.ports-list {
+    max-width: 200px;
+    word-wrap: break-word;
+}
+
+.os-info {
+    max-width: 150px;
+    font-size: 0.875rem;
+}
+
+#discoveredDevicesTable td {
+    vertical-align: middle;
+}
+
+.ping-test-btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+}
+</style>
+
+<script>
+// CSRF Token for AJAX requests
+const csrfToken = "{{ csrf_token() }}";
+
+// Wait for jQuery to be available, then initialize everything
+function initializeNetworkDiscovery() {
+    if (typeof $ === 'undefined') {
+        console.log('Waiting for jQuery to load...');
+        setTimeout(initializeNetworkDiscovery, 100);
+        return;
+    }
+    
+    console.log('jQuery is available - initializing network discovery');
+    
+    // Setup CSRF token for all AJAX requests
+    $.ajaxSetup({
+        beforeSend: function(xhr, settings) {
+            if (!/^(GET|HEAD|OPTIONS|TRACE)$/i.test(settings.type) && !this.crossDomain) {
+                xhr.setRequestHeader("X-CSRFToken", csrfToken);
+            }
+        }
+    });
+
+$(document).ready(function() {
+    console.log('Network Discovery JavaScript loaded - Version 2.0 DEBUG');
+    let discoveryInProgress = false;
+    let discoveredDevices = [];
+
+    // Clear form to prevent caching issues
+    $('#network').val('');
+    console.log('Form cleared on page load');
+
+    // Auto-detect network button
+    $('#autoDetectBtn').click(function() {
+        console.log('Auto-detect button clicked');
+        
+        $.get('/devices/api/auto-detect-network')
+            .done(function(data) {
+                console.log('Auto-detect response:', data);
+                if (data.success) {
+                    $('#network').val(data.network);
+                    showAlert('success', `Auto-detected network: ${data.network}`);
+                } else {
+                    showAlert('danger', 'Failed to auto-detect network');
+                }
+            })
+            .fail(function(xhr, status, error) {
+                console.log('Auto-detect failed:', xhr.status, status, error);
+                console.log('Response:', xhr.responseText);
+                if (xhr.status === 302) {
+                    showAlert('warning', 'Session expired. Please refresh the page and try again.');
+                } else {
+                    showAlert('danger', 'Failed to auto-detect network');
+                }
+            });
+    });
+
+    // Network template buttons
+    $('.network-template').click(function() {
+        const network = $(this).data('network');
+        $('#network').val(network);
+        showAlert('info', `Network range set to: ${network}`);
+    });
+
+    // Port range selection
+    $('#portRange').change(function() {
+        if ($(this).val() === 'custom') {
+            $('#customPortRange').removeClass('d-none').focus();
+        } else {
+            $('#customPortRange').addClass('d-none');
+        }
+    });
+
+    // Auto-add checkbox - no longer disables category dropdown
+    // Users can select category for manual import even if auto-add is off
+    $('#autoAdd').change(function() {
+        // Category dropdown remains enabled for manual imports
+        if ($(this).is(':checked')) {
+            showAlert('info', 'Devices will be automatically imported with selected category');
+        }
+    });
+
+    // Discovery form submission
+    $('#discoveryForm').submit(function(e) {
+        e.preventDefault();
+        console.log('Form submission intercepted');
+        
+        // Debug: Check what's in the network field
+        const networkValue = $('#network').val();
+        console.log('Network field value:', networkValue);
+        
+        if (discoveryInProgress) {
+            showAlert('warning', 'Discovery is already in progress');
+            return;
+        }
+
+        startDiscovery();
+    });
+
+    // Clear results
+    $('#clearResultsBtn').click(function() {
+        clearResults();
+    });
+
+    // Import actions
+    $('#importSelectedBtn').click(function() {
+        importSelectedDevices();
+    });
+
+    $('#importAllBtn').click(function() {
+        selectAllDevices();
+        importSelectedDevices();
+    });
+
+    $('#selectAllBtn').click(function() {
+        selectAllDevices();
+    });
+
+    $('#selectNoneBtn').click(function() {
+        selectNoneDevices();
+    });
+
+    function startDiscovery() {
+        console.log('startDiscovery() function called');
+        
+        const formData = {
+            network: $('#network').val().trim(),
+            scan_type: $('#scanType').val(),
+            port_range: $('#portRange').val() === 'custom' ? $('#customPortRange').val() : $('#portRange').val(),
+            auto_add: $('#autoAdd').is(':checked'),
+            category_id: $('#categorySelect').val() || null
+        };
+
+        // Debug: Log the form data
+        console.log('Form data being sent:', formData);
+        console.log('Raw network field value (before trim):', $('#network').val());
+        console.log('Network field element:', $('#network')[0]);
+
+        // Validate network
+        if (!formData.network) {
+            console.log('Network validation failed - empty network');
+            showAlert('danger', 'Please enter a network range');
+            return;
+        }
+
+        console.log('Starting AJAX request to /devices/api/discover');
+
+        // Show progress
+        discoveryInProgress = true;
+        $('#progressCard').removeClass('d-none');
+        $('#resultsCard').addClass('d-none');
+        $('#startDiscoveryBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>Discovering...');
+        $('#clearResultsBtn').prop('disabled', true);
+
+        // Simulate progress updates
+        let progress = 0;
+        const progressInterval = setInterval(function() {
+            progress += Math.random() * 20;
+            if (progress > 90) progress = 90;
+            updateProgress(progress, 'Scanning network...');
+        }, 500);
+
+        // Make discovery request
+        $.ajax({
+            url: '/devices/api/discover',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(formData),
+            timeout: 60000,  // Reduced to 1 minute timeout for faster feedback
+            headers: {
+                'X-CSRFToken': $('meta[name=csrf-token]').attr('content')
+            }
+        })
+        .done(function(data) {
+            clearInterval(progressInterval);
+            updateProgress(100, 'Discovery completed!');
+            
+            setTimeout(function() {
+                discoveryInProgress = false;
+                $('#progressCard').addClass('d-none');
+                $('#startDiscoveryBtn').prop('disabled', false).html('<i class="fas fa-search me-1"></i>Start Discovery');
+                $('#clearResultsBtn').prop('disabled', false);
+                
+                displayResults(data);
+            }, 1000);
+        })
+        .fail(function(xhr) {
+            clearInterval(progressInterval);
+            discoveryInProgress = false;
+            $('#progressCard').addClass('d-none');
+            $('#startDiscoveryBtn').prop('disabled', false).html('<i class="fas fa-search me-1"></i>Start Discovery');
+            $('#clearResultsBtn').prop('disabled', false);
+            
+            let errorMsg = 'Discovery failed';
+            if (xhr.responseJSON && xhr.responseJSON.error) {
+                errorMsg = xhr.responseJSON.error;
+            }
+            showAlert('danger', errorMsg);
+        });
+    }
+
+    function updateProgress(percent, text) {
+        $('#progressBar').css('width', percent + '%');
+        $('#progressText').text(text);
+    }
+
+    function displayResults(data) {
+        discoveredDevices = data.devices || [];
+        
+        // Update statistics
+        $('#discoveredCount').text(data.discovered_count || 0);
+        $('#newDevicesCount').text(data.new_devices || 0);
+        $('#updatedCount').text(data.updated_devices || 0);
+        $('#conflictsCount').text(data.conflicts || 0);
+        
+        // Update summary
+        $('#resultsSummary').text(`${data.discovered_count || 0} devices found`);
+        
+        // Clear and populate table
+        const tbody = $('#discoveredDevicesTable tbody');
+        tbody.empty();
+        
+        if (discoveredDevices.length === 0) {
+            tbody.append('<tr><td colspan="9" class="text-center text-muted">No devices found</td></tr>');
+        } else {
+            discoveredDevices.forEach(function(device, index) {
+                const row = createDeviceRow(device, index);
+                tbody.append(row);
+            });
+        }
+        
+        // Show results card
+        $('#resultsCard').removeClass('d-none');
+        
+        // Show import actions if auto-add was not used
+        if (!$('#autoAdd').is(':checked') && discoveredDevices.length > 0) {
+            $('#importActions').removeClass('d-none');
+        }
+        
+        // Show conflicts if any
+        if (data.conflicts > 0 && data.conflicts_list) {
+            showConflicts(data.conflicts_list);
+        }
+        
+        // Show success message
+        if (data.new_devices > 0 || data.updated_devices > 0) {
+            const msg = `Discovery completed! Added ${data.new_devices} new devices, updated ${data.updated_devices} existing devices.`;
+            showAlert('success', msg);
+        }
+    }
+
+    function createDeviceRow(device, index) {
+        const statusClass = device.status === 'online' ? 'success' : 'secondary';
+        const responseTime = device.response_time > 0 ? `${device.response_time.toFixed(1)}ms` : 'N/A';
+        const ports = device.open_ports ? device.open_ports.slice(0, 5).join(', ') : 'None';
+        const portsDisplay = device.open_ports && device.open_ports.length > 5 ? 
+            `${ports} (+${device.open_ports.length - 5} more)` : ports;
+        
+        return `
+            <tr>
+                <td>
+                    <div class="d-flex align-items-center">
+                        <input type="checkbox" class="form-check-input device-checkbox me-2" 
+                               data-device-index="${index}">
+                        <code>${device.ip_address}</code>
+                    </div>
+                </td>
+                <td>${device.hostname || device.ip_address}</td>
+                <td>
+                    <span class="badge bg-${statusClass}">${device.status}</span>
+                </td>
+                <td>
+                    <span class="badge bg-info response-time-badge">${responseTime}</span>
+                </td>
+                <td><small>${device.mac_address || 'N/A'}</small></td>
+                <td><small>${device.vendor || 'Unknown'}</small></td>
+                <td>
+                    <span class="ports-list" title="${device.open_ports ? device.open_ports.join(', ') : 'None'}">
+                        ${portsDisplay}
+                    </span>
+                </td>
+                <td>
+                    <span class="os-info" title="${device.os_info || 'Unknown'}">
+                        ${device.os_info || 'Unknown'}
+                    </span>
+                </td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-outline-primary ping-test-btn" 
+                            onclick="pingDevice('${device.ip_address}', this)">
+                        <i class="fas fa-satellite-dish me-1"></i>Ping
+                    </button>
+                </td>
+            </tr>
+        `;
+    }
+
+    function selectAllDevices() {
+        $('.device-checkbox').prop('checked', true);
+    }
+
+    function selectNoneDevices() {
+        $('.device-checkbox').prop('checked', false);
+    }
+
+    function importSelectedDevices() {
+        const selectedIndexes = [];
+        $('.device-checkbox:checked').each(function() {
+            selectedIndexes.push($(this).data('device-index'));
+        });
+
+        if (selectedIndexes.length === 0) {
+            showAlert('warning', 'Please select devices to import');
+            return;
+        }
+
+        const selectedDevices = selectedIndexes.map(index => discoveredDevices[index]);
+        
+        // Here you would implement the import functionality
+        // For now, just show a success message
+        showAlert('success', `Would import ${selectedDevices.length} devices (feature not yet implemented)`);
+    }
+
+    function clearResults() {
+        $('#resultsCard').addClass('d-none');
+        $('#importActions').addClass('d-none');
+        discoveredDevices = [];
+        $('#clearResultsBtn').prop('disabled', true);
+    }
+
+    function showConflicts(conflictsList) {
+        const conflictsDiv = $('#conflictsList');
+        conflictsDiv.empty();
+        
+        conflictsList.forEach(function(conflict) {
+            conflictsDiv.append(`
+                <div class="alert alert-warning">
+                    <strong>${conflict.ip}:</strong> ${conflict.error}
+                </div>
+            `);
+        });
+        
+        $('#conflictsModal').modal('show');
+    }
+
+    function showAlert(type, message) {
+        const alertHtml = `
+            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+        
+        // Remove existing alerts
+        $('.alert').not('.alert-info').remove();
+        
+        // Add new alert at the top
+        $('main .container-fluid').prepend(alertHtml);
+        
+        // Auto-dismiss after 5 seconds
+        setTimeout(function() {
+            $('.alert').fadeOut();
+        }, 5000);
+    }
+
+    // Optional: Initialize with auto-detected network on first visit only
+    // Users can manually click auto-detect if needed
+});
+
+function pingDevice(ip, button) {
+    const $btn = $(button);
+    const originalContent = $btn.html();
+    
+    $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
+    
+    $.get(`/devices/api/ping/${ip}`)
+        .done(function(data) {
+            if (data.success) {
+                const status = data.is_alive ? 'online' : 'offline';
+                const statusClass = data.is_alive ? 'success' : 'danger';
+                const responseTime = data.response_time > 0 ? ` (${data.response_time.toFixed(1)}ms)` : '';
+                
+                showAlert(statusClass, `${ip} is ${status}${responseTime}`);
+            } else {
+                showAlert('danger', `Ping failed for ${ip}`);
+            }
+        })
+        .fail(function() {
+            showAlert('danger', `Ping failed for ${ip}`);
+        })
+        .always(function() {
+            $btn.prop('disabled', false).html(originalContent);
+        });
+}
+
+}); // End $(document).ready
+} // End initializeNetworkDiscovery function
+
+// Start initialization when page loads
+initializeNetworkDiscovery();
+</script>
+{% endblock %}

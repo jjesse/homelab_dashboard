@@ -1,0 +1,512 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2><i class="fas fa-project-diagram me-2"></i>Network Topology</h2>
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-outline-success btn-sm" id="exportImageBtn">
+                        <i class="fas fa-download me-1"></i>Export Image
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="resetViewBtn">
+                        <i class="fas fa-compress-arrows-alt me-1"></i>Reset View
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="togglePhysicsBtn">
+                        <i class="fas fa-atom me-1"></i>Toggle Physics
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="row mb-3">
+                <div class="col-md-2">
+                    <div class="card bg-light">
+                        <div class="card-body py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="text-muted small">Total Devices</div>
+                                    <div class="h4 mb-0" id="statTotalDevices">-</div>
+                                </div>
+                                <i class="fas fa-server fa-2x text-primary"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card bg-light">
+                        <div class="card-body py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="text-muted small">Physical / Virtual</div>
+                                    <div class="h5 mb-0"><span id="statPhysical">-</span> / <span id="statVirtual">-</span></div>
+                                </div>
+                                <i class="fas fa-cubes fa-2x text-info"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card bg-light">
+                        <div class="card-body py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="text-muted small">Networks</div>
+                                    <div class="h4 mb-0" id="statNetworks">-</div>
+                                </div>
+                                <i class="fas fa-network-wired fa-2x text-warning"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card bg-light">
+                        <div class="card-body py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="text-muted small">Net Connections</div>
+                                    <div class="h4 mb-0" id="statNetworkConnections">-</div>
+                                </div>
+                                <i class="fas fa-exchange-alt fa-2x text-secondary"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card bg-light">
+                        <div class="card-body py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="text-muted small">Hypervisors</div>
+                                    <div class="h4 mb-0" id="statHypervisors">-</div>
+                                </div>
+                                <i class="fas fa-th fa-2x text-purple"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card bg-light">
+                        <div class="card-body py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="text-muted small">Online / Offline</div>
+                                    <div class="h5 mb-0">
+                                        <span class="text-success" id="statOnline">-</span> / 
+                                        <span class="text-danger" id="statOffline">-</span>
+                                    </div>
+                                </div>
+                                <i class="fas fa-heartbeat fa-2x text-success"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter Controls -->
+            <div class="card mb-3">
+                <div class="card-body py-2">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-auto">
+                            <strong>Filters:</strong>
+                        </div>
+                        <div class="col-auto">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="showPhysical" checked>
+                                <label class="form-check-label" for="showPhysical">Physical</label>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="showVirtual" checked>
+                                <label class="form-check-label" for="showVirtual">Virtual</label>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="showNetworks" checked>
+                                <label class="form-check-label" for="showNetworks">Networks</label>
+                            </div>
+                        </div>
+                        <div class="col-auto ms-auto">
+                            <button class="btn btn-sm btn-outline-secondary" id="refreshTopology">
+                                <i class="fas fa-sync-alt me-1"></i>Refresh
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Topology Visualization -->
+            <div class="card">
+                <div class="card-body p-0">
+                    <div id="topology-network" style="height: 600px; background: #f8f9fa;"></div>
+                </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6 class="card-title">Legend</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="small text-muted mb-2">Node Types</h6>
+                            <div class="d-flex align-items-center mb-2">
+                                <div style="width: 30px; height: 30px; border-radius: 50%; background: #6c757d; border: 2px solid #495057;" class="me-2"></div>
+                                <span>Physical Device</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <div style="width: 30px; height: 30px; border-radius: 50%; background: #0dcaf0; border: 2px solid #0aa2c0;" class="me-2"></div>
+                                <span>Virtual Machine</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <div style="width: 60px; height: 30px; background: #e9ecef; border: 2px solid #adb5bd;" class="me-2"></div>
+                                <span>Network</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="small text-muted mb-2">Connection Types</h6>
+                            <div class="d-flex align-items-center mb-2">
+                                <div style="width: 50px; height: 3px; background: #ff6b6b;" class="me-2"></div>
+                                <span>Hypervisor (runs on)</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <div style="width: 50px; height: 1px; border-top: 2px dashed #4dabf7;" class="me-2"></div>
+                                <span>Network Member</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-md-12">
+                            <h6 class="small text-muted mb-2">Status Indicators</h6>
+                            <div class="d-flex align-items-center gap-3">
+                                <span><span class="badge bg-success">●</span> Online</span>
+                                <span><span class="badge bg-danger">●</span> Offline</span>
+                                <span><span class="badge bg-warning">●</span> Unknown</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Device Info Panel -->
+            <div id="deviceInfoPanel" class="card mt-3" style="display: none;">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">Device Details</h6>
+                    <button type="button" class="btn-close" aria-label="Close" id="closeDeviceInfo"></button>
+                </div>
+                <div class="card-body" id="deviceInfoContent">
+                    <!-- Device details will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Vis.js Network Library from jsDelivr (allowed by CSP) -->
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/vis-network@9.1.2/standalone/umd/vis-network.min.js"></script>
+
+<script>
+// Global variables
+let network = null;
+let allNodes = null;
+let allEdges = null;
+let physicsEnabled = true;
+
+// Initialize topology visualization
+document.addEventListener('DOMContentLoaded', function() {
+    loadTopology();
+    
+    // Event listeners
+    document.getElementById('exportImageBtn').addEventListener('click', exportTopologyImage);
+    document.getElementById('resetViewBtn').addEventListener('click', resetView);
+    document.getElementById('togglePhysicsBtn').addEventListener('click', togglePhysics);
+    document.getElementById('refreshTopology').addEventListener('click', loadTopology);
+    document.getElementById('closeDeviceInfo').addEventListener('click', hideDeviceInfo);
+    
+    // Filter checkboxes
+    document.getElementById('showPhysical').addEventListener('change', applyFilters);
+    document.getElementById('showVirtual').addEventListener('change', applyFilters);
+    document.getElementById('showNetworks').addEventListener('change', applyFilters);
+});
+
+function loadTopology() {
+    fetch('/api/topology')
+        .then(response => {
+            console.log('Response status:', response.status);
+            console.log('Response headers:', response.headers);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Topology data received:', data);
+            if (!data.nodes || !data.edges || !data.stats) {
+                throw new Error('Invalid topology data structure');
+            }
+            updateStats(data.stats);
+            renderTopology(data.nodes, data.edges);
+        })
+        .catch(error => {
+            console.error('Error loading topology:', error);
+            console.error('Error details:', error.message, error.stack);
+            alert('Failed to load topology data. Please try again.\nError: ' + error.message);
+        });
+}
+
+function updateStats(stats) {
+    document.getElementById('statTotalDevices').textContent = stats.total_devices;
+    document.getElementById('statPhysical').textContent = stats.physical_devices;
+    document.getElementById('statVirtual').textContent = stats.virtual_devices;
+    document.getElementById('statNetworks').textContent = stats.networks;
+    document.getElementById('statNetworkConnections').textContent = stats.network_connections || 0;
+    document.getElementById('statHypervisors').textContent = stats.hypervisors || 0;
+    document.getElementById('statOnline').textContent = stats.online;
+    document.getElementById('statOffline').textContent = stats.offline;
+}
+
+function renderTopology(nodes, edges) {
+    // Store original data
+    allNodes = new vis.DataSet(nodes.map(node => {
+        // Customize node appearance based on type and status
+        let nodeConfig = {
+            ...node,
+            shape: node.type === 'network' ? 'box' : 'dot',
+            size: node.type === 'network' ? 25 : 20,
+            font: { size: 14, color: '#343a40' }
+        };
+        
+        // Color code by status for devices
+        if (node.type !== 'network') {
+            if (node.status === 'online') {
+                nodeConfig.borderWidth = 3;
+                nodeConfig.borderColor = '#28a745';
+            } else if (node.status === 'offline') {
+                nodeConfig.borderWidth = 3;
+                nodeConfig.borderColor = '#dc3545';
+            } else {
+                nodeConfig.borderWidth = 2;
+                nodeConfig.borderColor = '#ffc107';
+            }
+            
+            // Different appearance for physical vs virtual
+            if (node.type === 'physical') {
+                nodeConfig.color = {
+                    background: node.color || '#6c757d',
+                    border: nodeConfig.borderColor,
+                    highlight: { background: node.color || '#5a6268', border: nodeConfig.borderColor }
+                };
+            } else {
+                nodeConfig.color = {
+                    background: '#0dcaf0',
+                    border: nodeConfig.borderColor,
+                    highlight: { background: '#0aa2c0', border: nodeConfig.borderColor }
+                };
+            }
+        }
+        
+        return nodeConfig;
+    }));
+    
+    allEdges = new vis.DataSet(edges);
+    
+    // Create network
+    const container = document.getElementById('topology-network');
+    const data = { nodes: allNodes, edges: allEdges };
+    
+    const options = {
+        nodes: {
+            font: { size: 14 }
+        },
+        edges: {
+            arrows: { to: { enabled: true, scaleFactor: 0.5 } },
+            smooth: { type: 'continuous' }
+        },
+        physics: {
+            enabled: true,
+            stabilization: { iterations: 200 },
+            barnesHut: {
+                gravitationalConstant: -8000,
+                centralGravity: 0.3,
+                springLength: 150,
+                springConstant: 0.04
+            }
+        },
+        interaction: {
+            hover: true,
+            tooltipDelay: 100,
+            navigationButtons: true,
+            keyboard: true
+        },
+        layout: {
+            improvedLayout: true
+        }
+    };
+    
+    network = new vis.Network(container, data, options);
+    
+    // Click handler to show device details
+    network.on('click', function(params) {
+        if (params.nodes.length > 0) {
+            const nodeId = params.nodes[0];
+            const node = allNodes.get(nodeId);
+            
+            if (node.type !== 'network') {
+                showDeviceInfo(node);
+            }
+        }
+    });
+}
+
+// Helper function to escape HTML to prevent XSS
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function showDeviceInfo(node) {
+    const panel = document.getElementById('deviceInfoPanel');
+    const content = document.getElementById('deviceInfoContent');
+    
+    // Extract and escape data
+    const hostname = escapeHtml(node.title.split('\\n')[0]);
+    const ipAddress = escapeHtml(node.title.split('\\n')[1]);
+    const type = escapeHtml(node.type);
+    const status = escapeHtml(node.status);
+    const category = escapeHtml(node.category);
+    const network = node.network ? escapeHtml(node.network) : '';
+    const hypervisor = node.hypervisor ? escapeHtml(node.hypervisor) : '';
+    
+    let html = `
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Hostname:</strong> ${hostname}</p>
+                <p><strong>IP Address:</strong> ${ipAddress}</p>
+                <p><strong>Type:</strong> <span class="badge bg-${type === 'physical' ? 'secondary' : 'info'}">${type}</span></p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>Status:</strong> <span class="badge bg-${status === 'online' ? 'success' : status === 'offline' ? 'danger' : 'warning'}">${status}</span></p>
+                <p><strong>Category:</strong> ${category}</p>
+                ${network ? `<p><strong>Network:</strong> ${network}</p>` : ''}
+                ${hypervisor ? `<p><strong>Hypervisor:</strong> ${hypervisor}</p>` : ''}
+            </div>
+        </div>
+    `;
+    
+    content.innerHTML = html;
+    panel.style.display = 'block';
+}
+
+function hideDeviceInfo() {
+    document.getElementById('deviceInfoPanel').style.display = 'none';
+}
+
+function resetView() {
+    if (network) {
+        network.fit();
+    }
+}
+
+function togglePhysics() {
+    physicsEnabled = !physicsEnabled;
+    if (network) {
+        network.setOptions({ physics: { enabled: physicsEnabled } });
+    }
+    
+    const btn = document.getElementById('togglePhysicsBtn');
+    btn.innerHTML = `<i class="fas fa-atom me-1"></i>${physicsEnabled ? 'Disable' : 'Enable'} Physics`;
+}
+
+function exportTopologyImage() {
+    if (!network) {
+        alert('Please wait for the topology to load before exporting.');
+        return;
+    }
+    
+    // Get the canvas element from Vis.js network
+    const canvas = document.querySelector('#topology-network canvas');
+    if (!canvas) {
+        alert('Could not find topology canvas. Please try again.');
+        return;
+    }
+    
+    // Stabilize the network first to ensure clean export
+    network.stopSimulation();
+    
+    // Wait a moment for rendering to complete
+    setTimeout(() => {
+        try {
+            // Convert canvas to data URL (PNG format)
+            const dataURL = canvas.toDataURL('image/png');
+            
+            // Create download link
+            const link = document.createElement('a');
+            const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+            link.download = `topology-${timestamp}.png`;
+            link.href = dataURL;
+            
+            // Trigger download
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // Show success message
+            const toast = document.createElement('div');
+            toast.className = 'alert alert-success position-fixed top-0 start-50 translate-middle-x mt-3';
+            toast.style.zIndex = '9999';
+            toast.innerHTML = '<i class="fas fa-check-circle me-2"></i>Topology exported successfully!';
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+            
+        } catch (error) {
+            console.error('Export error:', error);
+            alert('Failed to export topology image. Error: ' + error.message);
+        }
+    }, 500);
+}
+
+function applyFilters() {
+    const showPhysical = document.getElementById('showPhysical').checked;
+    const showVirtual = document.getElementById('showVirtual').checked;
+    const showNetworks = document.getElementById('showNetworks').checked;
+    
+    if (!allNodes || !network) return;
+    
+    // Filter nodes based on checkboxes
+    const filteredNodes = allNodes.get({
+        filter: function(node) {
+            if (node.type === 'network') return showNetworks;
+            if (node.type === 'physical') return showPhysical;
+            if (node.type === 'virtual') return showVirtual;
+            return true;
+        }
+    });
+    
+    // Update network data
+    network.setData({
+        nodes: new vis.DataSet(filteredNodes),
+        edges: allEdges
+    });
+}
+</script>
+
+<style>
+#topology-network {
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+}
+
+.vis-network:focus {
+    outline: none;
+}
+
+#deviceInfoPanel {
+    position: sticky;
+    bottom: 20px;
+    z-index: 1000;
+}
+</style>
+{% endblock %}

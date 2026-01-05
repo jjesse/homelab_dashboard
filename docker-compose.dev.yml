@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  web:
+    build: 
+      context: .
+      args:
+        # For Zscaler/corporate proxy environments
+        PIP_TRUSTED_HOST: "pypi.org pypi.python.org files.pythonhosted.org"
+    ports:
+      - "5000:5000"
+    environment:
+      - SECRET_KEY=${SECRET_KEY:-dev-secret-key-change-this}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://homelab_user:homelab_password@db:5432/homelab_db}
+      - FLASK_ENV=development
+      - DEBUG=True
+      - DB_POOL_SIZE=${DB_POOL_SIZE:-5}
+      - DB_MAX_OVERFLOW=${DB_MAX_OVERFLOW:-10}
+      # For Zscaler environments
+      - PYTHONHTTPSVERIFY=0
+      - CURL_CA_BUNDLE=""
+      - REQUESTS_CA_BUNDLE=""
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+      - .:/app  # Mount source for development
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    user: root
+    command: |
+      bash -c "
+        mkdir -p /app/data &&
+        chown -R appuser:appuser /app/data /app/uploads &&
+        su appuser -c 'flask run --host=0.0.0.0 --port=5000'
+      "
+    networks:
+      - homelab-net
+  
+  db:
+    image: postgres:13-alpine
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-homelab_db}
+      - POSTGRES_USER=${POSTGRES_USER:-homelab_user}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-homelab_password}
+    volumes:
+      - postgres_data_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U homelab_user"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - homelab-net
+    ports:
+      - "5432:5432"
+
+volumes:
+  postgres_data_dev:
+
+networks:
+  homelab-net:

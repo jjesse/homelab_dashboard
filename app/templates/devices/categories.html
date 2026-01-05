@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1><i class="fas fa-tags me-2"></i>{{ title }}</h1>
+                <div>
+                    <a href="{{ url_for('device.add_category') }}" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i>Add Category
+                    </a>
+                    <a href="{{ url_for('device.dashboard') }}" class="btn btn-secondary ms-2">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Categories -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user me-2"></i>Your Categories
+                        {% if user_categories %}
+                        <span class="badge bg-secondary ms-2">{{ user_categories|length }}</span>
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if user_categories %}
+                    <div class="row">
+                        {% for category in user_categories %}
+                        <div class="col-md-4 col-sm-6 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <span class="badge fs-6" style="background-color: {{ category.color or '#6c757d' }}">
+                                                {{ category.name }}
+                                            </span>
+                                            <small class="text-muted d-block mt-1">
+                                                Color: {{ category.color or '#6c757d' }}
+                                            </small>
+                                        </div>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{{ url_for('device.edit_category', category_id=category.id) }}" 
+                                               class="btn btn-outline-primary btn-sm" title="Edit Category">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <form method="POST" action="{{ url_for('device.delete_category', category_id=category.id) }}" 
+                                                  style="display: inline;"
+                                                  onsubmit="return confirm('Are you sure you want to delete {{ category.name }}?')">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete Category">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-tags fa-3x text-muted mb-3"></i>
+                        <h5>No custom categories yet</h5>
+                        <p class="text-muted">Create your own categories to better organize your devices.</p>
+                        <a href="{{ url_for('device.add_category') }}" class="btn btn-primary">
+                            <i class="fas fa-plus me-1"></i>Create Your First Category
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Default Categories -->
+    {% if default_categories %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-globe me-2"></i>Default Categories
+                        <span class="badge bg-secondary ms-2">{{ default_categories|length }}</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for category in default_categories %}
+                        <div class="col-md-4 col-sm-6 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <span class="badge fs-6" style="background-color: {{ category.color or '#6c757d' }}">
+                                        {{ category.name }}
+                                    </span>
+                                    <small class="text-muted d-block mt-1">
+                                        Color: {{ category.color or '#6c757d' }}
+                                    </small>
+                                    <small class="text-muted d-block">
+                                        <i class="fas fa-info-circle me-1"></i>System default
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

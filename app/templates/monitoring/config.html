@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Monitoring Configuration{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Monitoring Configuration</h2>
+                <a href="{{ url_for('monitoring.monitoring_status') }}" class="btn btn-info">
+                    <i class="fas fa-chart-line"></i> Service Status
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Configuration Form -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-cogs"></i> Monitoring Settings
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('monitoring.update_monitoring_config') }}">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.ping_interval.label(class="form-label") }}
+                                    {{ form.ping_interval(class="form-control") }}
+                                    <div class="form-text">{{ form.ping_interval.description }}</div>
+                                    {% if form.ping_interval.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.ping_interval.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.health_check_interval.label(class="form-label") }}
+                                    {{ form.health_check_interval(class="form-control") }}
+                                    <div class="form-text">{{ form.health_check_interval.description }}</div>
+                                    {% if form.health_check_interval.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.health_check_interval.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.offline_threshold.label(class="form-label") }}
+                                    {{ form.offline_threshold(class="form-control") }}
+                                    <div class="form-text">{{ form.offline_threshold.description }}</div>
+                                    {% if form.offline_threshold.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.offline_threshold.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.ping_timeout.label(class="form-label") }}
+                                    {{ form.ping_timeout(class="form-control") }}
+                                    <div class="form-text">{{ form.ping_timeout.description }}</div>
+                                    {% if form.ping_timeout.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.ping_timeout.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.concurrent_checks.label(class="form-label") }}
+                                    {{ form.concurrent_checks(class="form-control") }}
+                                    <div class="form-text">{{ form.concurrent_checks.description }}</div>
+                                    {% if form.concurrent_checks.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.concurrent_checks.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check mb-3">
+                                    {{ form.alert_enabled(class="form-check-input") }}
+                                    {{ form.alert_enabled.label(class="form-check-label") }}
+                                    <div class="form-text">{{ form.alert_enabled.description }}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check mb-3">
+                                    {{ form.email_alerts(class="form-check-input") }}
+                                    {{ form.email_alerts.label(class="form-check-label") }}
+                                    <div class="form-text">{{ form.email_alerts.description }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            {{ form.submit(class="btn btn-primary") }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Service Status and Stats -->
+        <div class="col-lg-4">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-heartbeat"></i> Service Status
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if stats.running %}
+                        <div class="alert alert-success d-flex align-items-center" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>
+                            <div>Monitoring service is running</div>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-warning d-flex align-items-center" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <div>Monitoring service is stopped</div>
+                        </div>
+                    {% endif %}
+
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <div class="card bg-light">
+                                <div class="card-body text-center p-2">
+                                    <h6 class="card-title mb-1">{{ stats.total_checks_performed }}</h6>
+                                    <small class="text-muted">Total Checks</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="card bg-light">
+                                <div class="card-body text-center p-2">
+                                    <h6 class="card-title mb-1">{{ "%.1f"|format(stats.success_rate) }}%</h6>
+                                    <small class="text-muted">Success Rate</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-history"></i> Recent Health Checks
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if recent_checks %}
+                        <div class="list-group list-group-flush">
+                            {% for check in recent_checks[:10] %}
+                                <div class="list-group-item px-0 py-2">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>{{ check.device.hostname }}</strong>
+                                            <small class="text-muted d-block">{{ check.check_type }}</small>
+                                        </div>
+                                        <div class="text-end">
+                                            {% if check.status == 'success' %}
+                                                <span class="badge bg-success">{{ check.status }}</span>
+                                                {% if check.response_time %}
+                                                    <small class="text-muted d-block">{{ "%.1f"|format(check.response_time) }}ms</small>
+                                                {% endif %}
+                                            {% elif check.status == 'timeout' %}
+                                                <span class="badge bg-warning">{{ check.status }}</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">{{ check.status }}</span>
+                                            {% endif %}
+                                            <small class="text-muted d-block">{{ check.checked_at.strftime('%H:%M:%S') }}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">No health checks performed yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

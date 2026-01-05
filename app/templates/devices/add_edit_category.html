@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-{% if category %}edit{% else %}plus{% endif %} me-2"></i>
+                        {{ title }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-3">
+                            {{ form.name.label(class="form-label") }}
+                            {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+                            {% if form.name.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.name.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            {{ form.color.label(class="form-label") }}
+                            <div class="input-group">
+                                {{ form.color(class="form-control" + (" is-invalid" if form.color.errors else ""), type="color") }}
+                                <input type="text" class="form-control" id="colorText" placeholder="#000000" readonly>
+                            </div>
+                            {% if form.color.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.color.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">Choose a color for your category badge</div>
+                        </div>
+                        
+                        <!-- Color Preview -->
+                        <div class="mb-3">
+                            <label class="form-label">Preview</label>
+                            <div>
+                                <span id="colorPreview" class="badge fs-6" style="background-color: {{ form.color.data or '#6c757d' }}">
+                                    {{ form.name.data or 'Category Name' }}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('device.categories') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Cancel
+                            </a>
+                            {{ form.submit(class="btn btn-primary") }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const colorInput = document.getElementById('color');
+    const colorText = document.getElementById('colorText');
+    const colorPreview = document.getElementById('colorPreview');
+    const nameInput = document.getElementById('name');
+    
+    function updatePreview() {
+        const color = colorInput.value;
+        const name = nameInput.value || 'Category Name';
+        
+        colorText.value = color;
+        colorPreview.style.backgroundColor = color;
+        colorPreview.textContent = name;
+    }
+    
+    if (colorInput && colorText && colorPreview) {
+        colorInput.addEventListener('input', updatePreview);
+        if (nameInput) {
+            nameInput.addEventListener('input', updatePreview);
+        }
+        
+        // Initialize
+        updatePreview();
+    }
+});
+</script>
+{% endblock %}

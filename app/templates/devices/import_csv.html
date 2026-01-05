@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-upload me-2"></i>{{ title }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Import Instructions -->
+                    <div class="alert alert-info">
+                        <h6><i class="fas fa-info-circle me-2"></i>CSV Import Instructions</h6>
+                        <ul class="mb-0">
+                            <li>Your CSV file must include headers: <strong>Hostname</strong> and <strong>IP Address</strong> (required)</li>
+                            <li>Optional headers: <strong>Short Name</strong>, <strong>Category</strong>, <strong>Network Name</strong>, <strong>Hypervisor</strong>, <strong>Notes</strong></li>
+                            <li>Devices with duplicate hostnames or IP addresses will be skipped</li>
+                            <li>Invalid IP addresses will be rejected</li>
+                            <li>Unknown categories will default to "Other"</li>
+                        </ul>
+                    </div>
+
+                    <!-- Sample CSV Format -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h6 class="mb-0">Sample CSV Format</h6>
+                        </div>
+                        <div class="card-body">
+                            <pre class="mb-0"><code>Hostname,Short Name,IP Address,Category,Network Name,Hypervisor,Notes
+server01,srv01,192.168.1.100,Server,LAN,proxmox,Main web server
+switch01,,192.168.1.1,Network,Management,,Core network switch
+nas01,storage,192.168.1.200,Storage,LAN,bare-metal,Primary storage</code></pre>
+                        </div>
+                    </div>
+
+                    <!-- Upload Form -->
+                    <form method="POST" enctype="multipart/form-data">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-3">
+                            {{ form.csv_file.label(class="form-label") }}
+                            {{ form.csv_file(class="form-control" + (" is-invalid" if form.csv_file.errors else "")) }}
+                            {% if form.csv_file.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.csv_file.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">Select a CSV file to import device data</div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('device.dashboard') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Cancel
+                            </a>
+                            {{ form.submit(class="btn btn-primary") }}
+                        </div>
+                    </form>
+
+                    <!-- Quick Actions -->
+                    <hr class="my-4">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Need a template?</h6>
+                            <a href="{{ url_for('device.export_csv_template') }}" class="btn btn-outline-info btn-sm">
+                                <i class="fas fa-download me-1"></i>Download CSV Template
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Export current devices</h6>
+                            <a href="{{ url_for('device.export_csv') }}" class="btn btn-outline-success btn-sm">
+                                <i class="fas fa-download me-1"></i>Export Current Devices
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

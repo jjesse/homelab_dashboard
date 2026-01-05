@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  web:
+    build: 
+      context: .
+      args:
+        PIP_TRUSTED_HOST: "pypi.org pypi.python.org files.pythonhosted.org"
+    ports:
+      - "5000:5000"
+    environment:
+      - SECRET_KEY=${SECRET_KEY:-dev-secret-key-change-this}
+      - DATABASE_URL=sqlite:///data/homelab.db
+      - FLASK_ENV=development
+      - DEBUG=True
+      # Zscaler-specific SSL bypass settings
+      - PYTHONHTTPSVERIFY=0
+      - CURL_CA_BUNDLE=""
+      - REQUESTS_CA_BUNDLE=""
+      - SSL_VERIFY=false
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+      - .:/app  # Mount source for development
+    restart: unless-stopped
+    command: flask run --host=0.0.0.0 --port=5000

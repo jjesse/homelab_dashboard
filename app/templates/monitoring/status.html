@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}Monitoring Status{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Monitoring Service Status</h2>
+                <a href="{{ url_for('monitoring.monitoring_config') }}" class="btn btn-primary">
+                    <i class="fas fa-cogs"></i> Configuration
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Service Statistics -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-tachometer-alt"></i> Service Performance
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if stats.running %}
+                        <div class="alert alert-success mb-3">
+                            <i class="fas fa-check-circle"></i> Service Running
+                        </div>
+                    {% else %}
+                        <div class="alert alert-danger mb-3">
+                            <i class="fas fa-times-circle"></i> Service Stopped
+                        </div>
+                    {% endif %}
+
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <div class="text-center">
+                                <h4 class="text-primary">{{ stats.total_checks_performed }}</h4>
+                                <small class="text-muted">Total Checks</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-center">
+                                <h4 class="text-success">{{ "%.1f"|format(stats.success_rate) }}%</h4>
+                                <small class="text-muted">Success Rate</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-center">
+                                <h4 class="text-danger">{{ stats.failed_checks }}</h4>
+                                <small class="text-muted">Failed Checks</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-center">
+                                <h4 class="text-info">{{ "%.2f"|format(stats.last_check_duration) }}s</h4>
+                                <small class="text-muted">Last Check Duration</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configuration Summary -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-cogs"></i> Configuration
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if config %}
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Ping Interval:</strong></td>
+                                <td>{{ config.ping_interval }}s</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Health Check Interval:</strong></td>
+                                <td>{{ config.health_check_interval }}s</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Offline Threshold:</strong></td>
+                                <td>{{ config.offline_threshold }} fails</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Ping Timeout:</strong></td>
+                                <td>{{ config.ping_timeout }}s</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Max Concurrent:</strong></td>
+                                <td>{{ config.concurrent_checks }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Alerts Enabled:</strong></td>
+                                <td>
+                                    {% if config.alert_enabled %}
+                                        <span class="badge bg-success">Yes</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">No</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </table>
+                    {% else %}
+                        <p class="text-muted">No configuration found. <a href="{{ url_for('monitoring.monitoring_config') }}">Create one</a>.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-bell"></i> Recent Status Changes
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_status_changes %}
+                        {% for change in recent_status_changes %}
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <strong>{{ change.device.hostname }}</strong>
+                                    <small class="text-muted d-block">
+                                        {{ change.previous_status or 'new' }} → {{ change.new_status }}
+                                    </small>
+                                </div>
+                                <small class="text-muted">{{ change.changed_at.strftime('%m/%d %H:%M') }}</small>
+                            </div>
+                            <hr class="my-2">
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted mb-0">No recent status changes.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-list"></i> Recent Health Checks
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_health_checks %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Device</th>
+                                        <th>Check Type</th>
+                                        <th>Status</th>
+                                        <th>Response Time</th>
+                                        <th>Checked At</th>
+                                        <th>Error</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for check in recent_health_checks %}
+                                        <tr>
+                                            <td>
+                                                <strong>{{ check.device.hostname }}</strong>
+                                                <small class="text-muted d-block">{{ check.device.ip_address }}</small>
+                                            </td>
+                                            <td>{{ check.check_type }}</td>
+                                            <td>
+                                                {% if check.status == 'success' %}
+                                                    <span class="badge bg-success">{{ check.status }}</span>
+                                                {% elif check.status == 'timeout' %}
+                                                    <span class="badge bg-warning">{{ check.status }}</span>
+                                                {% else %}
+                                                    <span class="badge bg-danger">{{ check.status }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if check.response_time %}
+                                                    {{ "%.1f"|format(check.response_time) }}ms
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ check.checked_at.strftime('%m/%d %H:%M:%S') }}</td>
+                                            <td>
+                                                {% if check.error_message %}
+                                                    <small class="text-danger">{{ check.error_message }}</small>
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted">No health checks performed yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

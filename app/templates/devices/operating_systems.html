@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1><i class="fas fa-desktop me-2"></i>{{ title }}</h1>
+                <div>
+                    <a href="{{ url_for('device.add_operating_system') }}" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i>Add Operating System
+                    </a>
+                    <a href="{{ url_for('device.dashboard') }}" class="btn btn-secondary ms-2">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Operating Systems -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user me-2"></i>Your Custom Operating Systems
+                        {% if user_os %}
+                        <span class="badge bg-secondary ms-2">{{ user_os|length }}</span>
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if user_os %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Operating System</th>
+                                    <th width="150">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for os in user_os %}
+                                <tr>
+                                    <td>
+                                        <i class="fas fa-desktop me-2 text-primary"></i>
+                                        {{ os.name }}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('device.edit_operating_system', os_id=os.id) }}" 
+                                           class="btn btn-sm btn-outline-primary" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <form method="POST" action="{{ url_for('device.delete_operating_system', os_id=os.id) }}" 
+                                              class="d-inline" 
+                                              onsubmit="return confirm('Are you sure you want to delete {{ os.name }}?')">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-desktop fa-3x text-muted mb-3"></i>
+                        <h5>No custom operating systems yet</h5>
+                        <p class="text-muted">Add custom OS versions that aren't in the default list.</p>
+                        <a href="{{ url_for('device.add_operating_system') }}" class="btn btn-primary">
+                            <i class="fas fa-plus me-1"></i>Add Your First OS
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Default Operating Systems -->
+    {% if default_os %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-star me-2"></i>Default Operating Systems
+                        <span class="badge bg-info ms-2">{{ default_os|length }}</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        <i class="fas fa-info-circle me-1"></i>
+                        These are system-provided operating systems available to all users.
+                    </p>
+                    <div class="row">
+                        {% for os in default_os %}
+                        <div class="col-md-3 col-sm-4 col-6 mb-2">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <small>{{ os.name }}</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

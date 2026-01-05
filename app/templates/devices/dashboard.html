@@ -1,0 +1,643 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Dashboard Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="h3 mb-3">
+                <i class="fas fa-tachometer-alt text-primary me-2"></i>
+                Device Dashboard
+            </h1>
+            <p class="text-muted">Overview and management of your homelab devices</p>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-server fa-2x text-primary mb-2"></i>
+                    <h4 class="mb-1">{{ devices.total }}</h4>
+                    <small class="text-muted">Total Devices</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                    <h4 class="mb-1">{{ devices.items | selectattr('status', 'equalto', 'online') | list | length }}</h4>
+                    <small class="text-muted">Online</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-times-circle fa-2x text-danger mb-2"></i>
+                    <h4 class="mb-1">{{ devices.items | selectattr('status', 'equalto', 'offline') | list | length }}</h4>
+                    <small class="text-muted">Offline</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-question-circle fa-2x text-warning mb-2"></i>
+                    <h4 class="mb-1">{{ devices.items | selectattr('status', 'equalto', 'unknown') | list | length }}</h4>
+                    <small class="text-muted">Unknown</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Stats -->
+    {% if category_stats %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>
+                        Devices by Category
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for category_name, category_color, count in category_stats %}
+                        <div class="col-md-3 mb-2">
+                            <div class="d-flex align-items-center">
+                                <div class="badge rounded-pill me-2" style="background-color: {{ category_color }}; width: 12px; height: 12px;"></div>
+                                <span class="fw-medium">{{ category_name }}</span>
+                                <span class="badge bg-secondary ms-auto">{{ count }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt me-2"></i>
+                        Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <a href="{{ url_for('device.add_device') }}" class="btn btn-primary w-100">
+                                <i class="fas fa-plus me-2"></i>
+                                Add Device
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <!-- Network Discovery temporarily disabled -->
+                            <span class="btn btn-secondary w-100 disabled">
+                                <i class="fas fa-search me-2"></i>
+                                Network Discovery (Disabled)
+                            </span>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{{ url_for('device.import_csv') }}" class="btn btn-info w-100">
+                                <i class="fas fa-upload me-2"></i>
+                                Import CSV
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{{ url_for('device.categories') }}" class="btn btn-secondary w-100">
+                                <i class="fas fa-tags me-2"></i>
+                                Manage Categories
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <form method="GET" action="{{ url_for('device.dashboard') }}" class="row g-3">
+                        <div class="col-md-6">
+                            {{ search_form.search_term.label(class="form-label") }}
+                            {{ search_form.search_term(class="form-control", placeholder="Search devices...") }}
+                        </div>
+                        <div class="col-md-4">
+                            {{ search_form.category_filter.label(class="form-label") }}
+                            {{ search_form.category_filter(class="form-select") }}
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search me-2"></i>
+                                Search
+                            </button>
+                        </div>
+                        {{ search_form.hidden_tag() }}
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Device List -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>
+                        Devices
+                        {% if devices.total > 0 %}
+                        <span class="badge bg-primary">{{ devices.total }}</span>
+                        {% endif %}
+                    </h5>
+                    {% if devices.total > 0 %}
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-download me-1"></i>
+                            Export
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('device.export_csv') }}">
+                                <i class="fas fa-file-csv me-2"></i>Export as CSV
+                            </a></li>
+                        </ul>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="card-body p-0">
+                    {% if devices.items %}
+                    <!-- Bulk Operations Form -->
+                    <form id="bulkOperationsForm" method="POST" action="{{ url_for('device.bulk_operations') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <input type="hidden" name="operation" id="bulkOperation" value="">
+                        <input type="hidden" name="bulk_category" id="bulkCategory" value="">
+                        <input type="hidden" name="bulk_status" id="bulkStatus" value="">
+                        
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th width="50">
+                                            <input type="checkbox" class="form-check-input" id="selectAll" title="Select All">
+                                        </th>
+                                        <th class="sortable" onclick="sortTable('status')">
+                                            Status 
+                                            {% if current_sort_by == 'status' %}
+                                                <i class="fas fa-sort-{{ 'up' if current_sort_dir == 'asc' else 'down' }} sort-indicator"></i>
+                                            {% else %}
+                                                <i class="fas fa-sort sort-indicator text-muted"></i>
+                                            {% endif %}
+                                        </th>
+                                        <th class="sortable" onclick="sortTable('hostname')">
+                                            Hostname 
+                                            {% if current_sort_by == 'hostname' %}
+                                                <i class="fas fa-sort-{{ 'up' if current_sort_dir == 'asc' else 'down' }} sort-indicator"></i>
+                                            {% else %}
+                                                <i class="fas fa-sort sort-indicator text-muted"></i>
+                                            {% endif %}
+                                        </th>
+                                        <th class="sortable" onclick="sortTable('short_name')">
+                                            Short Name 
+                                            {% if current_sort_by == 'short_name' %}
+                                                <i class="fas fa-sort-{{ 'up' if current_sort_dir == 'asc' else 'down' }} sort-indicator"></i>
+                                            {% else %}
+                                                <i class="fas fa-sort sort-indicator text-muted"></i>
+                                            {% endif %}
+                                        </th>
+                                        <th class="sortable" onclick="sortTable('ip_address')">
+                                            IP Address 
+                                            {% if current_sort_by == 'ip_address' %}
+                                                <i class="fas fa-sort-{{ 'up' if current_sort_dir == 'asc' else 'down' }} sort-indicator"></i>
+                                            {% else %}
+                                                <i class="fas fa-sort sort-indicator text-muted"></i>
+                                            {% endif %}
+                                        </th>
+                                        <th class="sortable" onclick="sortTable('category')">
+                                            Category 
+                                            {% if current_sort_by == 'category' %}
+                                                <i class="fas fa-sort-{{ 'up' if current_sort_dir == 'asc' else 'down' }} sort-indicator"></i>
+                                            {% else %}
+                                                <i class="fas fa-sort sort-indicator text-muted"></i>
+                                            {% endif %}
+                                        </th>
+                                        <th class="sortable" onclick="sortTable('network_name')">
+                                            Network 
+                                            {% if current_sort_by == 'network_name' %}
+                                                <i class="fas fa-sort-{{ 'up' if current_sort_dir == 'asc' else 'down' }} sort-indicator"></i>
+                                            {% else %}
+                                                <i class="fas fa-sort sort-indicator text-muted"></i>
+                                            {% endif %}
+                                        </th>
+                                        <th class="sortable" onclick="sortTable('operating_system')">
+                                            Operating System 
+                                            {% if current_sort_by == 'operating_system' %}
+                                                <i class="fas fa-sort-{{ 'up' if current_sort_dir == 'asc' else 'down' }} sort-indicator"></i>
+                                            {% else %}
+                                                <i class="fas fa-sort sort-indicator text-muted"></i>
+                                            {% endif %}
+                                        </th>
+                                        <th class="sortable" onclick="sortTable('last_seen')">
+                                            Last Seen 
+                                            {% if current_sort_by == 'last_seen' %}
+                                                <i class="fas fa-sort-{{ 'up' if current_sort_dir == 'asc' else 'down' }} sort-indicator"></i>
+                                            {% else %}
+                                                <i class="fas fa-sort sort-indicator text-muted"></i>
+                                            {% endif %}
+                                        </th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                {% for device in devices.items %}
+                                <tr>
+                                    <td>
+                                        <input type="checkbox" class="form-check-input device-checkbox" 
+                                               name="device_ids[]" value="{{ device.id }}" 
+                                               data-hostname="{{ device.hostname }}">
+                                    </td>
+                                    <td>
+                                        {% if device.status == 'online' %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check-circle me-1"></i>Online
+                                        </span>
+                                        {% elif device.status == 'offline' %}
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-times-circle me-1"></i>Offline
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-question-circle me-1"></i>Unknown
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="fw-medium">{{ device.hostname }}</div>
+                                        {% if device.hypervisor %}
+                                        <small class="text-muted">{{ device.hypervisor }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ device.short_name or '-' }}</td>
+                                    <td>
+                                        <code>{{ device.ip_address }}</code>
+                                    </td>
+                                    <td>
+                                        {% if device.category %}
+                                        <span class="badge rounded-pill" style="background-color: {{ device.category.color }}; color: white;">
+                                            {{ device.category.name }}
+                                        </span>
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ device.network_name or '-' }}</td>
+                                    <td>
+                                        {% if device.operating_system %}
+                                        <span class="text-muted">{{ device.operating_system }}</span>
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if device.last_seen %}
+                                        <small>{{ device.last_seen.strftime('%Y-%m-%d %H:%M') }}</small>
+                                        {% else %}
+                                        <span class="text-muted">Never</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{{ url_for('device.edit_device', device_id=device.id) }}" 
+                                               class="btn btn-outline-primary" 
+                                               title="Edit Device">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <button type="button" 
+                                                    class="btn btn-outline-danger" 
+                                                    title="Delete Device"
+                                                    onclick="confirmDelete('{{ device.hostname }}', '{{ url_for('device.delete_device', device_id=device.id) }}')">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Bulk Operations Toolbar -->
+                    <div id="bulkToolbar" class="bulk-operations-toolbar d-none">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <span id="selectedCount">0</span> devices selected
+                            </div>
+                            <div class="col-md-6 text-end">
+                                <div class="btn-group">
+                                    <button type="button" class="btn btn-sm btn-danger" onclick="confirmBulkDelete()">
+                                        <i class="fas fa-trash me-1"></i>Delete
+                                    </button>
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                                            <i class="fas fa-edit me-1"></i>Change Category
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            {% for category in available_categories %}
+                                            <li><a class="dropdown-item" href="#" onclick="confirmBulkCategoryChange('{{ category.id }}', '{{ category.name }}')">
+                                                <span class="badge me-2" style="background-color: {{ category.color }}; width: 12px; height: 12px;"></span>
+                                                {{ category.name }}
+                                            </a></li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-sm btn-outline-info dropdown-toggle" data-bs-toggle="dropdown">
+                                            <i class="fas fa-signal me-1"></i>Change Status
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li><a class="dropdown-item" href="#" onclick="confirmBulkStatusChange('online')">
+                                                <i class="fas fa-check-circle text-success me-2"></i>Online
+                                            </a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="confirmBulkStatusChange('offline')">
+                                                <i class="fas fa-times-circle text-danger me-2"></i>Offline
+                                            </a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="confirmBulkStatusChange('unknown')">
+                                                <i class="fas fa-question-circle text-warning me-2"></i>Unknown
+                                            </a></li>
+                                        </ul>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-success" onclick="bulkExport()">
+                                        <i class="fas fa-download me-1"></i>Export
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    </form>
+
+                    <!-- Pagination -->
+                    {% if devices.pages > 1 %}
+                    <div class="card-footer bg-transparent border-0">
+                        <nav aria-label="Device pagination">
+                            <ul class="pagination justify-content-center mb-0">
+                                {% if devices.has_prev %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('device.dashboard', page=devices.prev_num, search_term=search_form.search_term.data, category_filter=search_form.category_filter.data) }}">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </a>
+                                </li>
+                                {% endif %}
+                                
+                                {% for page_num in devices.iter_pages() %}
+                                {% if page_num %}
+                                {% if page_num != devices.page %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('device.dashboard', page=page_num, search_term=search_form.search_term.data, category_filter=search_form.category_filter.data) }}">
+                                        {{ page_num }}
+                                    </a>
+                                </li>
+                                {% else %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page_num }}</span>
+                                </li>
+                                {% endif %}
+                                {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                                {% endif %}
+                                {% endfor %}
+                                
+                                {% if devices.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('device.dashboard', page=devices.next_num, search_term=search_form.search_term.data, category_filter=search_form.category_filter.data) }}">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </a>
+                                </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <div class="text-center p-5">
+                        <i class="fas fa-server fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No devices found</h5>
+                        <p class="text-muted mb-4">
+                            {% if request.args.get('search_term') or request.args.get('category_filter') %}
+                            No devices match your current search criteria.
+                            {% else %}
+                            Start by adding your first device to the homelab tracker.
+                            {% endif %}
+                        </p>
+                        {% if not request.args.get('search_term') and not request.args.get('category_filter') %}
+                        <a href="{{ url_for('device.add_device') }}" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>
+                            Add Your First Device
+                        </a>
+                        {% else %}
+                        <a href="{{ url_for('device.dashboard') }}" class="btn btn-secondary">
+                            <i class="fas fa-times me-2"></i>
+                            Clear Filters
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete the device "<span id="deviceName"></span>"?</p>
+                <p class="text-muted">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="POST" style="display: inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <input type="hidden" name="_method" value="DELETE">
+                    <button type="submit" class="btn btn-danger">Delete Device</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmDelete(deviceName, deleteUrl) {
+    document.getElementById('deviceName').textContent = deviceName;
+    document.getElementById('deleteForm').action = deleteUrl;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+
+// Table Sorting Function
+function sortTable(column) {
+    const currentParams = new URLSearchParams(window.location.search);
+    const currentSort = currentParams.get('sort_by');
+    const currentDir = currentParams.get('sort_dir') || 'asc';
+    
+    // If clicking the same column, toggle direction
+    let newDir = 'asc';
+    if (currentSort === column && currentDir === 'asc') {
+        newDir = 'desc';
+    }
+    
+    // Set new sort parameters
+    currentParams.set('sort_by', column);
+    currentParams.set('sort_dir', newDir);
+    currentParams.set('page', '1'); // Reset to first page
+    
+    // Navigate to new URL
+    window.location.href = '{{ url_for("device.dashboard") }}?' + currentParams.toString();
+}
+
+// Bulk Operations JavaScript
+document.addEventListener('DOMContentLoaded', function() {
+    const selectAllCheckbox = document.getElementById('selectAll');
+    const deviceCheckboxes = document.querySelectorAll('.device-checkbox');
+    const bulkToolbar = document.getElementById('bulkToolbar');
+    const selectedCount = document.getElementById('selectedCount');
+    const bulkForm = document.getElementById('bulkOperationsForm');
+
+    // Update toolbar visibility and count
+    function updateBulkToolbar() {
+        const checkedBoxes = document.querySelectorAll('.device-checkbox:checked');
+        const count = checkedBoxes.length;
+        
+        selectedCount.textContent = count;
+        
+        if (count > 0) {
+            bulkToolbar.classList.remove('d-none');
+            // Highlight selected rows
+            deviceCheckboxes.forEach(checkbox => {
+                const row = checkbox.closest('tr');
+                if (checkbox.checked) {
+                    row.classList.add('device-row-selected');
+                } else {
+                    row.classList.remove('device-row-selected');
+                }
+            });
+        } else {
+            bulkToolbar.classList.add('d-none');
+            // Remove all highlights
+            document.querySelectorAll('.device-row-selected').forEach(row => {
+                row.classList.remove('device-row-selected');
+            });
+        }
+        
+        // Update select all checkbox state
+        selectAllCheckbox.indeterminate = count > 0 && count < deviceCheckboxes.length;
+        selectAllCheckbox.checked = count === deviceCheckboxes.length && count > 0;
+    }
+
+    // Select all checkbox handler
+    selectAllCheckbox.addEventListener('change', function() {
+        deviceCheckboxes.forEach(checkbox => {
+            checkbox.checked = this.checked;
+        });
+        updateBulkToolbar();
+    });
+
+    // Individual checkbox handlers
+    deviceCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', updateBulkToolbar);
+    });
+
+    // Initial state
+    updateBulkToolbar();
+});
+
+// Bulk operation functions
+function confirmBulkDelete() {
+    const checkedBoxes = document.querySelectorAll('.device-checkbox:checked');
+    const count = checkedBoxes.length;
+    
+    if (count === 0) {
+        alert('No devices selected.');
+        return;
+    }
+    
+    const deviceNames = Array.from(checkedBoxes).map(cb => cb.getAttribute('data-hostname')).slice(0, 3);
+    const namesList = deviceNames.join(', ') + (count > 3 ? '...' : '');
+    
+    const message = count === 1 
+        ? `Are you sure you want to delete "${deviceNames[0]}"?`
+        : `Are you sure you want to delete ${count} devices?\n\n${namesList}`;
+    
+    if (confirm(message + '\n\nThis action cannot be undone.')) {
+        document.getElementById('bulkOperation').value = 'delete';
+        document.getElementById('bulkOperationsForm').submit();
+    }
+}
+
+function confirmBulkCategoryChange(categoryId, categoryName) {
+    const checkedBoxes = document.querySelectorAll('.device-checkbox:checked');
+    const count = checkedBoxes.length;
+    
+    if (count === 0) {
+        alert('No devices selected.');
+        return;
+    }
+    
+    if (confirm(`Change category to "${categoryName}" for ${count} selected device(s)?`)) {
+        document.getElementById('bulkOperation').value = 'change_category';
+        document.getElementById('bulkCategory').value = categoryId;
+        document.getElementById('bulkOperationsForm').submit();
+    }
+}
+
+function confirmBulkStatusChange(status) {
+    const checkedBoxes = document.querySelectorAll('.device-checkbox:checked');
+    const count = checkedBoxes.length;
+    
+    if (count === 0) {
+        alert('No devices selected.');
+        return;
+    }
+    
+    const statusLabel = status.charAt(0).toUpperCase() + status.slice(1);
+    if (confirm(`Change status to "${statusLabel}" for ${count} selected device(s)?`)) {
+        document.getElementById('bulkOperation').value = 'change_status';
+        document.getElementById('bulkStatus').value = status;
+        document.getElementById('bulkOperationsForm').submit();
+    }
+}
+
+function bulkExport() {
+    const checkedBoxes = document.querySelectorAll('.device-checkbox:checked');
+    const count = checkedBoxes.length;
+    
+    if (count === 0) {
+        alert('No devices selected.');
+        return;
+    }
+    
+    document.getElementById('bulkOperation').value = 'export';
+    document.getElementById('bulkOperationsForm').submit();
+}
+</script>
+{% endblock %}
